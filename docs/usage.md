@@ -13,7 +13,7 @@ docx2csv extract [OPTIONS] FILENAME
 | `--format` | `-f` | `csv` | Output format: `csv`, `tsv`, `xlsx`, `xls`, `json` |
 | `--singlefile` | `-s` | `false` | Write all tables to a single file |
 | `--sizefilter` | `-i` | `0` | Exclude tables with fewer than N rows |
-| `--output` | `-o` | (same as input) | Output file path |
+| `--output` | `-o` | (same as input) | Output file path. For CSV, TSV, XLS, and XLSX, it collects all selected tables in that file. |
 
 ### Analyze Document
 
