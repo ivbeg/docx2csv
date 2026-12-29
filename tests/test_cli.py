@@ -1,8 +1,11 @@
 # -*- coding: utf-8 -*-
 """Tests for the Click CLI (docx2csv.core)."""
 
+import csv
+
 import pytest
 from click.testing import CliRunner
+from docx import Document
 
 from docx2csv.core import cli
 
@@ -39,6 +42,25 @@ class TestCLIExtract:
         runner = CliRunner()
         result = runner.invoke(cli, ["extract", sample_docx, "--format", "csv"])
         assert result.exit_code == 0
+
+    def test_extract_output_keeps_tables_selected_by_size(self, tmp_path):
+        document = Document()
+        document.add_table(rows=1, cols=1).cell(0, 0).text = "Excluded"
+        for values in [("A", "B"), ("C", "D")]:
+            table = document.add_table(rows=2, cols=1)
+            for index, value in enumerate(values):
+                table.cell(index, 0).text = value
+
+        source = tmp_path / "input.docx"
+        document.save(source)
+        output = tmp_path / "out.tsv"
+        args = [
+            "extract", str(source), "--format", "tsv", "--sizefilter", "2", "--output", str(output),
+        ]
+        result = CliRunner().invoke(cli, args)
+        assert result.exit_code == 0, result.output
+        with output.open(encoding="utf-8", newline="") as stream:
+            assert list(csv.reader(stream, delimiter="\t")) == [["A"], ["B"], [], ["C"], ["D"]]
 
 
 class TestCLIAnalyze:

@@ -46,7 +46,7 @@ Extracts tables from a .docx file and saves them to disk.
 - `format` (str) - Output format: `"csv"`, `"tsv"`, `"xlsx"`, `"xls"`, or `"json"` (default: `"csv"`)
 - `sizefilter` (int) - Exclude tables with fewer than this many rows (default: `0`)
 - `singlefile` (bool) - Write all tables to a single file (default: `False`)
-- `output` (Optional[str]) - Output file path. Default: same directory as input
+- `output` (Optional[str]) - Output file path. For CSV, TSV, XLS, and XLSX, the specified file contains all tables that pass the size filter. By default, files are written in the input directory.
 - `strip_space` (bool) - Strip leading/trailing whitespace from cell values (default: `True`)
 
 **Raises:**

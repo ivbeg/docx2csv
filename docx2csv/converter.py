@@ -173,7 +173,8 @@ def extract(
         format: Output format — 'csv', 'tsv', 'xls', 'xlsx', or 'json'.
         sizefilter: Exclude tables with fewer than this many rows.
         singlefile: If True, write all tables to a single file.
-        output: Output file path. Default: same directory as input.
+        output: Output file path. For CSV, TSV, XLS, and XLSX, a supplied
+            path collects multiple selected tables in one file.
         strip_space: If True, strip leading/trailing whitespace from cell values.
     """
     _validate_input(filename)
@@ -182,6 +183,9 @@ def extract(
     fmt: str = format.lower()
     n: int = 0
     lfilter: int = int(sizefilter)
+
+    if output and not singlefile and fmt in ("csv", "tsv", "xls", "xlsx"):
+        singlefile = sum(len(table['data']) >= lfilter for table in tables) > 1
 
     if singlefile:
         if fmt == "xls":
@@ -221,15 +225,16 @@ def extract(
         elif fmt in ("csv", "tsv"):
             delimiter: str = "," if fmt == "csv" else "\t"
             destname = output if output else name + ".%s" % fmt
-            with open(destname, "w", encoding='utf8') as f:
+            with open(destname, "w", encoding='utf8', newline='') as f:
                 w = csv.writer(f, delimiter=delimiter)
-                for i, t in enumerate(tables):
+                for t in tables:
                     if lfilter > len(t['data']):
                         continue
-                    if i > 0:
+                    if n:
                         w.writerow([])
                     for row in t['data']:
                         w.writerow(row)
+                    n += 1
     else:
         for t in tables:
             if lfilter > len(t['data']):

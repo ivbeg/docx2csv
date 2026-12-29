@@ -5,6 +5,7 @@ import csv
 import json
 import os
 
+import openpyxl
 import pytest
 
 from docx2csv.converter import extract_tables, extract, analyze
@@ -63,12 +64,19 @@ class TestExtractTables:
 class TestExtract:
     """Tests for extract()."""
 
-    def test_extract_csv_creates_files(self, sample_docx, tmp_path):
+    def test_extract_csv_with_output_keeps_all_tables(self, sample_docx, tmp_path):
         output_dir = tmp_path / "output"
         output_dir.mkdir()
-        extract(sample_docx, format="csv", output=str(output_dir / "out.csv"))
-        # singlefile CSV creates one file
-        assert (output_dir / "out.csv").exists()
+        output = output_dir / "out.csv"
+        extract(sample_docx, format="csv", output=str(output))
+        with output.open(encoding="utf-8", newline="") as stream:
+            rows = list(csv.reader(stream))
+        assert rows == [
+            ["A", "B"], ["C", "D"], [],
+            ["Я00", "Я01", "Я02"], ["Я10", "Я11", "Я12"], ["Я20", "Я21", "Я22"],
+            [], ["single"],
+        ]
+        assert list(output_dir.iterdir()) == [output]
 
     def test_extract_csv_separate_files(self, sample_docx, tmp_path):
         output_dir = tmp_path / "output"
@@ -110,10 +118,15 @@ class TestExtract:
         assert 'timestamp' in data
         assert len(data['tables']) == 3
 
-    def test_extract_xlsx_creates_file(self, sample_docx, tmp_path):
+    def test_extract_xlsx_with_output_keeps_all_tables(self, sample_docx, tmp_path):
         output = str(tmp_path / "out.xlsx")
         extract(sample_docx, format="xlsx", output=output)
-        assert os.path.exists(output)
+        workbook = openpyxl.load_workbook(output, read_only=True)
+        try:
+            first_cells = [sheet["A1"].value for sheet in workbook.worksheets]
+            assert [value for value in first_cells if value is not None] == ["A", "Я00", "single"]
+        finally:
+            workbook.close()
 
     def test_sizefilter_excludes_small_tables(self, sample_docx, tmp_path):
         """SPEC-002: sizefilter=3 should exclude tables with < 3 rows."""
